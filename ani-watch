@@ -18,18 +18,10 @@ done
 
 mapfile -t names < <(backend search_anime "${name}")
 wait $! || exit 1
-if (( "${#names[@]}" == 0 )); then
-  printf '%s\n' "Ничего не найдено" >&2
-  exit 1
-fi
 
 id="$(ui_get_anime "${names[@]}")" || exit 1
 mapfile -t episodes < <(backend search_episodes "${id}")
 wait $! || exit 1
-if (( "${#episodes[@]}" == 0 )); then
-  printf '%s\n' "Ничего не найдено" >&2
-  exit 1
-fi
 
 url="$(ui_get_episode "${episodes[@]}")" || exit 1
 mpv "${url}"

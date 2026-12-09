@@ -42,10 +42,12 @@ ui_get_episode() {
 
   printf 'Доступны эпизоды %s-%s\n' "${ordinals[0]}" "${ordinals[-1]}" >&2
   read -r -p "Выберите номер: " choice
-  if [[ -n "${choice}" ]]; then
-    printf '%s' "${urls[choice-1]}"
-    return 0
-  fi
-  printf '%s' "Неправильный номер" >&2
+  for item in "${ordinals[@]}"; do
+    if [[ "${item}" == "${choice}" ]]; then
+      printf '%s\n' "${urls[choice-1]}"
+      return 0
+    fi
+  done
+  printf '%s\n' "Неправильный номер" >&2
   return 1
 }

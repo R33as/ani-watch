@@ -12,9 +12,9 @@ try:
     elif command == "search_episodes":
         for i in search_episodes(value):
             print(f"{i.ordinal}\t{i.url}")
-except requests.exceptions.Response:
+except requests.exceptions.HTTPError:
     print("Ничего не найдено", file=sys.stderr)
     sys.exit(1)
-except requests.RequestException:
+except (requests.RequestException, KeyError, TypeError):
     print("Что-то пошло не так", file=sys.stderr)
     sys.exit(1)
