@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-
+PS3="Выберите номер: "
 readonly ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 source "${ROOT}/lib/ui.sh"
 
@@ -20,8 +20,15 @@ mapfile -t names < <(backend search_anime "${name}")
 wait $! || exit 1
 
 id="$(ui_get_anime "${names[@]}")" || exit 1
-mapfile -t episodes < <(backend search_episodes "${id}")
-wait $! || exit 1
+choice=$(ui_get_choice) || exit 1
 
-url="$(ui_get_episode "${episodes[@]}")" || exit 1
-mpv "${url}"
+if [[ "${choice}" == "Информация об аниме" ]]; then
+  read -r info < <(backend search_info "${id}")
+  wait $! || exit 1
+  ui_get_info "${info}"
+elif [[ "${choice}" == "Выбрать эпизод" ]]; then
+  mapfile -t episodes < <(backend search_episodes "${id}")
+  wait $! || exit 1
+  url="$(ui_get_episode "${episodes[@]}")" || exit 1
+  mpv --really-quiet "${url}" </dev/null & disown
+fi

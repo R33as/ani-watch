@@ -11,3 +11,14 @@ class Animes:
 class Episodes:
     ordinal: str
     url: str
+
+
+@dataclass(frozen=True)
+class Info:
+    title: str
+    rating: float
+    year: int
+    genres: str
+    age: str
+    episodes: int
+    description: str
