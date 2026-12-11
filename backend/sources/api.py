@@ -8,10 +8,9 @@ def search_anime(name):
     params={"query": name, "include": "id,name.main"},
     timeout=5,
     )
-    if res.status_code == 404:
-        raise requests.exceptions.HTTPError
-    res.raise_for_status()
     data = res.json()
+    if not data:
+        raise requests.exceptions.HTTPError
     return [Animes(id=x["id"],
     title=x["name"]["main"]) for x in data]
 

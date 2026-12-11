@@ -42,7 +42,10 @@ ui_get_episode() {
   read -r -p "Выберите номер: " choice
   for item in "${ordinals[@]}"; do
     if [[ "${item}" == "${choice}" ]]; then
-      printf '%s\n' "${urls[choice-1]}"
+      printf '%s\t%s\t%s\t%s' \
+      "${urls[choice-1]}" "${choice}" "${ordinals[0]}" "${ordinals[-1]}"
+      printf '\t%s' "${urls[@]}"
+      printf '\n'
       return 0
     fi
   done
@@ -52,16 +55,18 @@ ui_get_episode() {
 
 
 ui_get_info() {
-  local rating year genres age episodes description
+  local title rating year genres age episodes description
 
-  IFS=$'\t' read -r title rating year genres age episodes description <<< "$1"
+  IFS=$'\t' read -r title rating year genres age episodes description <<< "$1" || return 1
 
   printf '%s\nРейтинг: %s☆\nГод выпуска: %s\nЖанры: %s\nВозрастной рейтинг: %s\nКоличество серий: %s\n%s\n' \
   "${title}" "${rating}" "${year}" "${genres}" "${age}" "${episodes}" "${description}"
 }
 
 
-ui_get_choice() {
+ui_anime_choice() {
+  local choice
+
   select choice in "Информация об аниме" "Выбрать эпизод"; do
     case "${choice}" in
       "Информация об аниме")
@@ -75,6 +80,45 @@ ui_get_choice() {
       *)
         printf '%s\n' "Неправильный номер" >&2
         return 1
+    esac
+  done
+}
+
+
+ui_player_choice() {
+  local ordinal=$1
+  local first_ordinal=$2
+  local last_ordinal=$3
+  shift 3
+  local urls=("$@")
+  local choice
+
+  
+  select choice in "Слудующая серия" "Предыдущая серия" "Выход"; do
+    case "${choice}" in
+      "Слудующая серия")
+        if (( ordinal == last_ordinal )); then
+          printf '%s\n' "Текущая серия последняя" >&2
+          continue
+        fi
+        printf '%s\t%s\n' "${urls[ordinal - first_ordinal + 1]}" "$((ordinal + 1))"
+        return
+        ;;
+      "Предыдущая серия")
+        if (( ordinal == first_ordinal )); then
+          printf '%s\n' "Текущая серия первая" >&2
+          continue
+        fi
+        printf '%s\t%s\n' "${urls[ordinal - first_ordinal - 1]}" "$((ordinal - 1))"
+        return
+        ;;
+      "Выход")
+        return
+        ;;
+      *)
+        printf '%s\n' "Неправильный номер" >&2
+        return 1
+        ;;
     esac
   done
 }
