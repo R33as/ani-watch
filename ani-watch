@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-PS3="Выберите номер: "
 readonly ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 source "${ROOT}/lib/ui.sh"
 
@@ -34,12 +33,12 @@ info_or_episode() {
     mpv --no-terminal "${url}" & disown
     pid=$!
     while true; do
-      if (( ordinal == last )); then
+      if (( first == last)); then
+        choice=$(ui_player_choice "Выход") || exit 1
+      elif (( ordinal == last )); then
         choice=$(ui_player_choice "Предыдущая серия" "Выход") || exit 1
       elif (( ordinal == first )); then
         choice=$(ui_player_choice "Следующая серия" "Выход") || exit 1 
-      elif (( first == last)); then
-        choice=$(ui_player_choice "Выход") || exit 1
       else
         choice=$(ui_player_choice "Предыдущая серия" "Следующая серия" "Выход") || exit 1
       fi
@@ -49,13 +48,13 @@ info_or_episode() {
         kill "${pid}" 2>/dev/null || true
         mpv --no-terminal "${urls[ordinal - first - 1]}" & disown
         pid=$!
-        (( ordinal-- ))
+        ordinal=$(( --ordinal ))
         ;;
         "Следующая серия")
-        kill "${pid}" 2>/dev/null | true
+        kill "${pid}" 2>/dev/null || true
         mpv --no-terminal "${urls[ordinal - first + 1]}" & disown
         pid=$!
-        (( ordinal++ ))
+        ordinal=$(( ++ordinal ))
         ;;
         "Выход")
         exit
