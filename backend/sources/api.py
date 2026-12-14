@@ -12,7 +12,7 @@ def search_anime(name):
     if not data:
         raise requests.exceptions.HTTPError
     return [Animes(id=x["id"],
-    title=x["name"]["main"]) for x in data]
+    title=f"{i} {x["name"]["main"]}") for i, x in enumerate(data, 1)]
 
 
 def search_episodes(id):

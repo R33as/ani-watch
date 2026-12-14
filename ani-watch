@@ -11,40 +11,65 @@ backend() {
 }
 
 
-name=""
-while [[ -z "${name}" ]]; do
-  name="$(ui_get_name)" || exit 1
-done
+info_or_episode() {
+  choice=$(ui_anime_choice "Выбрать эпизод" "Информация об аниме" "Назад") || exit 1
+  if [[ "${choice}" == "Назад" ]]; then
+    id="$(ui_get_anime "${names[@]}")" || exit 1
+    info_or_episode
+  elif [[ "${choice}" == "Информация об аниме" ]]; then
+    read -r info < <(backend search_info "${id}")
+    wait $! || exit 1
+    choice=$(ui_get_info "${info}" "Назад") || exit 1
+    [[ "${choice}" == "Назад" ]] && info_or_episode
+  else
+    mapfile -t episodes < <(backend search_episodes "${id}")
+    wait $! || exit 1
+    data=$(ui_get_episode "${episodes[@]}") || exit 1
+    IFS=$'\t' read -ra parts <<< "${data}"
+    ordinal="${parts[0]}"
+    url="${parts[1]}"
+    first="${parts[2]}"
+    last="${parts[3]}"
+    urls=("${parts[@]:4}")
+    mpv --no-terminal "${url}" & disown
+    pid=$!
+    while true; do
+      if (( ordinal == last )); then
+        choice=$(ui_player_choice "Предыдущая серия" "Выход") || exit 1
+      elif (( ordinal == first )); then
+        choice=$(ui_player_choice "Следующая серия" "Выход") || exit 1 
+      elif (( first == last)); then
+        choice=$(ui_player_choice "Выход") || exit 1
+      else
+        choice=$(ui_player_choice "Предыдущая серия" "Следующая серия" "Выход") || exit 1
+      fi
 
+      case "${choice}" in
+        "Предыдущая серия")
+        kill "${pid}" 2>/dev/null || true
+        mpv --no-terminal "${urls[ordinal - first - 1]}" & disown
+        pid=$!
+        (( ordinal-- ))
+        ;;
+        "Следующая серия")
+        kill "${pid}" 2>/dev/null | true
+        mpv --no-terminal "${urls[ordinal - first + 1]}" & disown
+        pid=$!
+        (( ordinal++ ))
+        ;;
+        "Выход")
+        exit
+        ;;
+      esac
+    done
+  fi
+}
+
+
+name="$(ui_get_name)" || exit 1
 mapfile -t names < <(backend search_anime "${name}")
 wait $! || exit 1
 
 id="$(ui_get_anime "${names[@]}")" || exit 1
-choice=$(ui_anime_choice) || exit 1
 
-if [[ "${choice}" == "Информация об аниме" ]]; then
-  read -r info < <(backend search_info "${id}")
-  wait $! || exit 1
-  ui_get_info "${info}" || exit 1
-else
-  mapfile -t episodes < <(backend search_episodes "${id}")
-  wait $! || exit 1
-  data=$(ui_get_episode "${episodes[@]}") || exit 1
-  IFS=$'\t' read -r -a parts <<< "${data}"
-  url="${parts[0]}"
-  ordinal="${parts[1]}"
-  first_ordinal="${parts[2]}"
-  last_ordinal="${parts[3]}"
-  urls=("${parts[@]:4}")
-  mpv --no-terminal "${url}" & disown
-  pid=$!
-  while true; do
-    data=$(ui_player_choice "${ordinal}" "${first_ordinal}" "${last_ordinal}" "${urls[@]}") || exit 1
-    IFS=$'\t' read -r url ordinal <<< "${data}"
-    kill "${pid}" 2>/dev/null || true
-    [[ -z "${url}" ]] && exit 0
-    printf '\nЭпизод %s\n\n' "${ordinal}"
-    mpv --no-terminal "${url}" & disown
-    pid=$!
-  done
-fi
+info_or_episode
